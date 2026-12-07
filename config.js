@@ -2,7 +2,7 @@
 // Leave a value as "" and the site shows "To be announced" (or hides that piece).
 // Personal links: add ?to=Name to the address (e.g. index.html?to=Ravi%20Uncle) to greet a guest by name.
 window.WEDDING_CONFIG = {
-  theme: "dark", // "dark" or "light". Guests can also switch with the button in the top bar.
+  theme: "light", // "light" is ivory and gold, "dark" is maroon silk. Guests can also switch with the button in the top bar.
 
   invocation: "ಶ್ರೀ ಗಣೇಶಾಯ ನಮಃ",
 
@@ -30,10 +30,11 @@ window.WEDDING_CONFIG = {
 
   // The "two cultures, one love" section. The two circles show the surnames above.
   union: {
+    // The big line that lights up word by word as guests scroll.
+    quote: "Our surnames tell different stories. Our hearts chose the same ending.",
     kicker: "Two cultures,",
     title: "one love.",
     kannada: "ಎರಡು ಸಂಸ್ಕೃತಿ, ಒಂದು ಪ್ರೀತಿ",
-    center: "love", // the word that appears where the circles overlap
     line: "Two families, two traditions, one celebration.",
   },
 
@@ -120,7 +121,7 @@ window.WEDDING_CONFIG = {
     { src: "", caption: "The engagement", year: "" },
   ],
 
-  // A guessing game for guests. answer is "groom", "bride" or "both". Remove every entry to hide the section.
+  // A guessing game for guests. answer is "groom", "bride" or "both". Remove every entry to hide the quiz.
   // The answers below are placeholders: set the real ones.
   quiz: [
     { question: "Who made the first move?", answer: "groom" },

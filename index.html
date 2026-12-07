@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,114 +7,116 @@
   <meta name="description" content="You are invited to our wedding.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Inter:wght@400;500&family=Noto+Serif+Kannada:wght@400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600&family=Marcellus&family=Noto+Serif+Kannada:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="locked">
 
   <div class="progress" id="progress" aria-hidden="true"></div>
 
-  <div class="intro" id="intro">
-    <p class="kn intro-top" id="introKn"></p>
-    <div class="scene">
-      <div class="env" id="env">
-        <div class="env-back"></div>
-        <div class="letter">
-          <div class="letter-in">
-            <p class="kn">ಶುಭ ವಿವಾಹ</p>
-            <p class="letter-big">You are invited</p>
-            <p class="letter-small">to the wedding of</p>
-          </div>
-          <div class="door door-l" aria-hidden="true"><span id="doorL"></span></div>
-          <div class="door door-r" aria-hidden="true"><span id="doorR"></span></div>
-        </div>
-        <div class="env-pocket"></div>
-        <div class="env-flap"><i></i></div>
-        <button class="seal" id="seal" type="button" aria-label="Break the seal to open the invitation">
-          <span id="sealMono" aria-hidden="true"></span>
+  <div class="intro band" id="intro">
+    <div class="toran" aria-hidden="true"></div>
+    <div class="intro-inner">
+      <p class="intro-mono" id="introMono" aria-hidden="true"></p>
+      <p class="intro-for" id="introFor" hidden></p>
+      <h2 class="intro-title script grad">You're invited</h2>
+      <p class="intro-sub" id="introSub"></p>
+      <div class="slide" id="slide">
+        <span class="slide-fill" aria-hidden="true"></span>
+        <span class="slide-label" aria-hidden="true">Slide to open</span>
+        <button class="slide-thumb" id="slideThumb" type="button" aria-label="Open the invitation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
       </div>
     </div>
-    <div class="intro-foot">
-      <p class="intro-for" id="introFor" hidden></p>
-      <p class="intro-hint">Tap the seal to open</p>
-    </div>
-    <button class="skip" id="skip" type="button">Skip</button>
   </div>
 
   <nav class="nav" id="nav" aria-label="Sections" inert>
-    <a class="nav-mono" href="#top" id="navMono"></a>
-    <div class="nav-links">
-      <a href="#union">Us</a>
-      <a href="#story">Story</a>
-      <a href="#album">Album</a>
-      <a href="#events">Events</a>
-      <a href="#rsvp">RSVP</a>
-    </div>
-    <div class="nav-tools">
-      <button class="round round-sm" id="musicBtn" type="button" aria-pressed="false" aria-label="Toggle music" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
-      </button>
-      <button class="round round-sm" id="themeBtn" type="button" aria-label="Switch between dark and light">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/></svg>
-      </button>
+    <div class="nav-bar">
+      <a class="nav-mono" href="#top" id="navMono"></a>
+      <div class="nav-links">
+        <a href="#story">Story</a>
+        <a href="#album">Album</a>
+        <a href="#game">Play</a>
+        <a href="#events">Events</a>
+      </div>
+      <div class="nav-tools">
+        <button class="round round-sm" id="musicBtn" type="button" aria-pressed="false" aria-label="Toggle music" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+        </button>
+        <button class="round round-sm" id="themeBtn" type="button" aria-label="Switch between dark and light">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/></svg>
+        </button>
+        <a class="btn btn-sm" href="#rsvp">RSVP</a>
+      </div>
     </div>
   </nav>
 
   <main inert>
     <header class="hero" id="top" tabindex="-1">
       <div class="hero-inner">
-        <p class="kn hero-kn fade" id="invocation"></p>
-        <p class="eyebrow fade">The wedding of</p>
-        <h1 class="names">
-          <span class="line"><span class="line-in" id="groomFirst"></span></span>
-          <span class="sur fade" id="groomSurname"></span>
-          <span class="line amp"><span class="line-in">&amp;</span></span>
-          <span class="line"><span class="line-in" id="brideFirst"></span></span>
-          <span class="sur fade" id="brideSurname"></span>
+        <p class="kn hero-kn rise" id="invocation"></p>
+        <p class="hero-pre script rise">The wedding of</p>
+        <h1 class="names rise">
+          <span class="name-line" id="groomFirst"></span>
+          <span class="name-line"><span class="amp script grad">&amp;</span> <span id="brideFirst"></span></span>
         </h1>
-        <p class="kn names-kn fade" id="namesKn"></p>
-        <p class="invite-line fade" id="inviteLine"></p>
-        <div class="families fade" id="families" hidden></div>
-        <dl class="meta fade">
+        <p class="full-names rise" id="fullNames"></p>
+        <p class="kn names-kn rise" id="namesKn"></p>
+        <p class="invite-line rise" id="inviteLine"></p>
+        <div class="families rise" id="families" hidden></div>
+        <dl class="meta rise">
           <div><dt>When</dt><dd id="heroDate"></dd></div>
           <div><dt>Where</dt><dd id="heroCity"></dd></div>
         </dl>
-        <div class="countdown fade" id="countdown" hidden></div>
-        <button class="btn fade" id="saveDate" type="button" hidden>Save the date</button>
+        <div class="countdown rise" id="countdown" hidden></div>
+        <div class="hero-cta rise">
+          <a class="btn" href="#rsvp">RSVP</a>
+          <button class="btn btn-ghost" id="saveDate" type="button" hidden>Save the date</button>
+        </div>
       </div>
-      <a class="scroll-cue fade" href="#union" aria-label="Scroll down"><span></span></a>
+      <a class="scroll-cue" href="#union" aria-label="Scroll down"><span></span></a>
     </header>
 
-    <section class="union" id="union">
+    <section class="union band" id="union">
       <div class="union-pin">
-        <p class="eyebrow"><span>01</span><span class="kn" id="unionKn"></span></p>
-        <h2 class="union-title"><span id="unionKicker"></span> <em id="unionTitle"></em></h2>
+        <p class="eyebrow kn" id="unionKn"></p>
         <div class="rings" aria-hidden="true">
-          <div class="lens"><i></i></div>
           <div class="ring ring-a"><span id="ringA"></span></div>
           <div class="ring ring-b"><span id="ringB"></span></div>
-          <b class="lens-word" id="lensWord"></b>
+          <b class="ring-heart"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.9 1.1 5.4 3 1.5-1.9 3.3-3 5.4-3 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></b>
         </div>
-        <p class="lede" id="unionLine"></p>
+        <p class="quote" id="unionQuote"></p>
+        <div class="union-foot">
+          <p class="union-title"><span id="unionKicker"></span> <span class="grad" id="unionTitle"></span></p>
+          <p class="lede" id="unionLine"></p>
+        </div>
       </div>
     </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
 
     <section class="section" id="story">
       <div class="wrap">
         <header class="head reveal">
-          <p class="eyebrow"><span>02</span><span class="kn">ನಮ್ಮ ಕಥೆ</span></p>
-          <h2>Our <em>story</em></h2>
+          <p class="eyebrow kn">ನಮ್ಮ ಕಥೆ</p>
+          <h2>Our story. <span class="dim">So far.</span></h2>
         </header>
-        <ol class="story" id="storyList"></ol>
+      </div>
+      <ol class="rail reveal" id="storyList" tabindex="0" aria-label="Story chapters. Scroll sideways to read them all."></ol>
+      <div class="wrap rail-ctrl" id="storyCtrl">
+        <button class="round" id="storyPrev" type="button" aria-label="Previous chapter">&larr;</button>
+        <button class="round" id="storyNext" type="button" aria-label="Next chapter">&rarr;</button>
       </div>
     </section>
 
-    <section class="section" id="album">
+    <section class="section alt" id="album">
       <div class="wrap album-grid">
         <header class="head reveal">
-          <p class="eyebrow"><span>03</span><span class="kn">ನೆನಪುಗಳು</span></p>
-          <h2>The old <em>album</em></h2>
+          <p class="eyebrow kn">ನೆನಪುಗಳು</p>
+          <h2>The old album. <span class="dim">Swipe through.</span></h2>
           <p class="lede">Drag or swipe the top photo to flip through. Tap it to enlarge.</p>
           <div class="deck-ctrl">
             <button class="round" id="deckPrev" type="button" aria-label="Previous photo">&larr;</button>
@@ -129,28 +131,46 @@
     <section class="section" id="game">
       <div class="wrap">
         <header class="head center reveal">
-          <p class="eyebrow"><span>04</span><span class="kn">ಯಾರು?</span></p>
-          <h2>Who's <em>who?</em></h2>
-          <p class="lede">How well do you know them? Tap your guess.</p>
+          <p class="eyebrow kn">ಆಟ</p>
+          <h2>Fun and games. <span class="dim">Before the big day.</span></h2>
         </header>
-        <div class="quiz reveal">
-          <p class="quiz-step" id="quizStep"></p>
-          <p class="quiz-q" id="quizQ" aria-live="polite"></p>
-          <div class="quiz-opts" id="quizOpts">
-            <button class="quiz-opt" type="button" data-pick="groom"></button>
-            <button class="quiz-opt" type="button" data-pick="bride"></button>
+        <div class="play">
+          <div class="tile quiz reveal" id="quiz">
+            <p class="tile-tag">Who's who?</p>
+            <div class="quiz-bar" aria-hidden="true"><i id="quizBar"></i></div>
+            <p class="quiz-step" id="quizStep"></p>
+            <p class="quiz-q" id="quizQ" aria-live="polite"></p>
+            <div class="quiz-opts" id="quizOpts">
+              <button class="quiz-opt" type="button" data-pick="groom"></button>
+              <button class="quiz-opt" type="button" data-pick="bride"></button>
+            </div>
+            <p class="quiz-note" id="quizNote" aria-live="polite"></p>
+            <button class="btn btn-ghost btn-sm" id="quizNext" type="button" hidden></button>
           </div>
-          <p class="quiz-note" id="quizNote" aria-live="polite"></p>
-          <button class="btn btn-ghost btn-sm" id="quizNext" type="button" hidden></button>
+
+          <div class="tile catch reveal">
+            <p class="tile-tag">Catch the hearts</p>
+            <div class="catch-hud">
+              <span>Score <b id="catchScore">0</b></span>
+              <span>Time <b id="catchTime">20</b></span>
+              <span>Best <b id="catchBest">0</b></span>
+            </div>
+            <div class="catch-field" id="catchField" tabindex="-1" aria-label="Game area. Tap the falling hearts, or press Space to catch the nearest one.">
+              <div class="catch-over" id="catchOver">
+                <p class="catch-msg" id="catchMsg" aria-live="polite">Tap as many hearts as you can in 20 seconds.</p>
+                <button class="btn" id="catchStart" type="button">Start</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="events">
+    <section class="section alt" id="events">
       <div class="wrap">
         <header class="head reveal">
-          <p class="eyebrow"><span>05</span><span class="kn">ಕಾರ್ಯಕ್ರಮಗಳು</span></p>
-          <h2>The <em>celebrations</em></h2>
+          <p class="eyebrow kn">ಕಾರ್ಯಕ್ರಮಗಳು</p>
+          <h2>The celebrations. <span class="dim">Save every date.</span></h2>
         </header>
         <ol class="events" id="eventsList"></ol>
       </div>
@@ -159,17 +179,17 @@
     <section class="section" id="rsvp">
       <div class="wrap">
         <header class="head center reveal">
-          <p class="eyebrow"><span>06</span><span class="kn">ದಯವಿಟ್ಟು ಬನ್ನಿ</span></p>
-          <h2>Will you <em>join us?</em></h2>
+          <p class="eyebrow kn">ದಯವಿಟ್ಟು ಬನ್ನಿ</p>
+          <h2>Will you join us?</h2>
           <p class="lede" id="rsvpNote"></p>
         </header>
 
-        <div class="rsvp-card rsvp-soon reveal" id="rsvpSoon" hidden>
+        <div class="tile rsvp-card rsvp-soon reveal" id="rsvpSoon" hidden>
           <h3>RSVP opens soon</h3>
           <p>The details will appear here once the dates are fixed.</p>
         </div>
 
-        <form class="rsvp-card reveal" id="rsvpForm">
+        <form class="tile rsvp-card reveal" id="rsvpForm">
           <label class="field">Your name
             <input name="name" type="text" required maxlength="80" autocomplete="name">
           </label>
@@ -191,25 +211,26 @@
           <label class="field">A note for the couple (optional)
             <textarea name="note" rows="3" maxlength="300"></textarea>
           </label>
-          <button class="btn" type="submit">Send RSVP on WhatsApp</button>
+          <button class="btn btn-grad" type="submit">Send RSVP on WhatsApp</button>
         </form>
       </div>
     </section>
   </main>
 
-  <footer class="footer" inert>
+  <footer class="footer band" inert>
     <div class="bless">
-      <p class="eyebrow"><span class="kn">ಆಶೀರ್ವಾದ</span><span>Shower your blessings</span></p>
+      <p class="eyebrow kn">ಆಶೀರ್ವಾದ</p>
+      <p class="bless-title">Shower your blessings</p>
       <button class="bless-btn" id="blessBtn" type="button" aria-describedby="blessNote">Bless</button>
       <p class="bless-note" id="blessNote">Press and hold</p>
     </div>
-    <p class="kn footer-kn">ಶುಭಮಸ್ತು</p>
-    <p class="footer-names" id="footerNames"></p>
+    <p class="footer-names grad" id="footerNames"></p>
     <p class="footer-fam" id="footerFamilies"></p>
     <div class="footer-actions">
       <button class="btn btn-ghost" id="copyTag" type="button" hidden></button>
-      <button class="btn btn-ghost" id="replay" type="button">Open the card again</button>
+      <button class="btn btn-ghost" id="replay" type="button">Open the invitation again</button>
     </div>
+    <p class="kn footer-kn">ಶುಭಮಸ್ತು</p>
   </footer>
 
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">

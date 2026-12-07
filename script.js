@@ -8,6 +8,8 @@
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const TBA = "To be announced";
   const HOUR = 3600000;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const HEART_PATH = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.9 1.1 5.4 3 1.5-1.9 3.3-3 5.4-3 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z";
   const groomInitial = (groom.firstName || "").charAt(0);
   const brideInitial = (bride.firstName || "").charAt(0);
   const coupleNames = `${groom.firstName || ""} & ${bride.firstName || ""}`;
@@ -22,6 +24,21 @@
     if (className) node.className = className;
     if (text != null) node.textContent = text;
     return node;
+  }
+
+  function heartIcon() {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    const path = document.createElementNS(SVG_NS, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", HEART_PATH);
+    svg.append(path);
+    return svg;
+  }
+
+  function accentColors() {
+    const style = getComputedStyle(document.documentElement);
+    return ["--p1", "--p2", "--p3"].map((name) => style.getPropertyValue(name).trim());
   }
 
   function httpUrl(value) {
@@ -74,68 +91,74 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  /* ---------- Intro: envelope and card ---------- */
-  function setupIntro(playMusic, shower) {
+  /* ---------- Intro: slide to open ---------- */
+  function setupIntro(playMusic, confetti) {
     const intro = $("#intro");
-    const env = $("#env");
-    const timers = [];
+    const slide = $("#slide");
+    const thumb = $("#slideThumb");
     let opened = false;
-    let entered = false;
+    let drag = null;
 
-    $("#introKn").textContent = cfg.invocation || "";
-    $("#doorL").textContent = groomInitial;
-    $("#doorR").textContent = brideInitial;
-    $("#sealMono").textContent = `${groomInitial}&${brideInitial}`;
+    $("#introMono").textContent = `${groomInitial}&${brideInitial}`;
+    $("#introSub").textContent = `to the wedding of ${coupleNames}`;
     if (guest) {
-      $("#introFor").textContent = `For ${guest}`;
+      $("#introFor").textContent = `Dear ${guest},`;
       $("#introFor").hidden = false;
     }
 
+    const limit = () => Math.max(1, slide.clientWidth - thumb.offsetWidth - 6);
+    const move = (x) => {
+      slide.style.setProperty("--x", `${x}px`);
+      slide.style.setProperty("--p", (x / limit()).toFixed(3));
+    };
+
     const enter = () => {
-      if (entered) return;
-      entered = true;
-      timers.forEach(clearTimeout);
+      if (opened) return;
+      opened = true;
       window.scrollTo({ top: 0, behavior: "instant" });
       intro.classList.add("is-done");
       document.body.classList.replace("locked", "entered");
       document.querySelectorAll("[inert]").forEach((node) => node.removeAttribute("inert"));
+      confetti(window.innerWidth / 2, window.innerHeight * 0.6, 150, 1.7);
       setTimeout(() => {
         intro.remove();
         $("#top").focus({ preventScroll: true });
-      }, reduceMotion ? 0 : 900);
+      }, reduceMotion ? 0 : 1000);
     };
 
-    const open = () => {
-      if (opened) return;
-      opened = true;
+    const finish = () => {
       playMusic();
-      if (reduceMotion) return enter();
-      intro.classList.add("is-open");
-      timers.push(
-        setTimeout(() => intro.classList.add("is-out"), 1000),
-        setTimeout(() => intro.classList.add("is-free"), 1900),
-        setTimeout(() => intro.classList.add("is-unfold"), 2700),
-        setTimeout(() => {
-          enter();
-          shower(window.innerWidth / 2, window.innerHeight / 2, 70);
-        }, 4900)
-      );
+      slide.classList.add("auto");
+      move(limit());
+      setTimeout(enter, reduceMotion ? 0 : 460);
     };
 
-    env.addEventListener("click", open);
-    $("#skip").addEventListener("click", () => {
-      if (!opened) playMusic();
-      opened = true;
-      enter();
+    thumb.addEventListener("pointerdown", (event) => {
+      if (opened) return;
+      drag = { startX: event.clientX, x: 0, moved: false };
+      slide.classList.remove("auto");
+      thumb.setPointerCapture(event.pointerId);
     });
-
-    if (finePointer && !reduceMotion) {
-      intro.addEventListener("pointermove", (event) => {
-        if (opened) return;
-        env.style.setProperty("--ry", `${((event.clientX / window.innerWidth) - 0.5) * 16}deg`);
-        env.style.setProperty("--rx", `${(0.5 - (event.clientY / window.innerHeight)) * 12}deg`);
-      });
-    }
+    thumb.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const dx = event.clientX - drag.startX;
+      if (Math.abs(dx) > 5) drag.moved = true;
+      drag.x = Math.min(limit(), Math.max(0, dx));
+      move(drag.x);
+    });
+    const release = (event) => {
+      if (!drag) return;
+      const { x, moved } = drag;
+      drag = null;
+      // A plain tap opens too, so nobody gets stuck on the gesture.
+      if (x >= limit() * 0.8 || (!moved && event.type === "pointerup")) return finish();
+      slide.classList.add("auto");
+      move(0);
+    };
+    thumb.addEventListener("pointerup", release);
+    thumb.addEventListener("pointercancel", release);
+    // Keyboard activation arrives as a click with no pointer events.
+    thumb.addEventListener("click", (event) => { if (event.detail === 0) finish(); });
   }
 
   /* ---------- Hero ---------- */
@@ -144,9 +167,10 @@
     $("#navMono").textContent = initials;
     $("#invocation").textContent = cfg.invocation || "";
     $("#groomFirst").textContent = groom.firstName || "";
-    $("#groomSurname").textContent = groom.surname || "";
     $("#brideFirst").textContent = bride.firstName || "";
-    $("#brideSurname").textContent = bride.surname || "";
+    $("#fullNames").textContent = [groom, bride]
+      .map((person) => [person.firstName, person.surname].filter(Boolean).join(" "))
+      .filter(Boolean).join("  ·  ");
     $("#namesKn").textContent = [groom.kannada, bride.kannada].filter(Boolean).join("  ·  ");
     $("#inviteLine").textContent = cfg.inviteLine || "";
 
@@ -169,15 +193,6 @@
       save.hidden = false;
       save.addEventListener("click", () => {
         downloadIcs(`Wedding of ${coupleNames}`, when, new Date(when.getTime() + 3 * HOUR), false, cfg.city);
-      });
-    }
-
-    if (finePointer && !reduceMotion) {
-      const hero = $("#top");
-      hero.addEventListener("pointermove", (event) => {
-        const rect = hero.getBoundingClientRect();
-        hero.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-        hero.style.setProperty("--my", `${event.clientY - rect.top}px`);
       });
     }
   }
@@ -208,16 +223,38 @@
     tick();
   }
 
-  /* ---------- Two cultures, one love ---------- */
+  /* ---------- Two surnames, one ending ---------- */
   function renderUnion() {
     const union = cfg.union || {};
+    const tagline = [union.kicker, union.title].filter(Boolean).join(" ");
     $("#unionKn").textContent = union.kannada || "";
-    $("#unionKicker").textContent = union.kicker || "Two cultures,";
-    $("#unionTitle").textContent = union.title || "one love.";
     $("#unionLine").textContent = union.line || "";
     $("#ringA").textContent = groom.surname || groom.firstName || "";
     $("#ringB").textContent = bride.surname || bride.firstName || "";
-    $("#lensWord").textContent = union.center || "";
+    if (union.quote) {
+      $("#unionKicker").textContent = union.kicker || "";
+      $("#unionTitle").textContent = union.title || "";
+    }
+
+    const quote = $("#unionQuote");
+    const sentences = String(union.quote || tagline).match(/[^.!?]+[.!?]*/g) || [];
+    sentences.map((sentence) => sentence.trim()).filter(Boolean).forEach((sentence) => {
+      const line = el("span", "sent");
+      sentence.split(/\s+/).forEach((word) => line.append(el("span", "w", word), " "));
+      quote.append(line);
+    });
+    return [...quote.querySelectorAll(".w")];
+  }
+
+  /* ---------- Ticker ---------- */
+  function renderTicker() {
+    const union = cfg.union || {};
+    const items = [cfg.hashtag, "ಶುಭ ವಿವಾಹ", coupleNames, [union.kicker, union.title].filter(Boolean).join(" "), cfg.city].filter(Boolean);
+    const track = $("#tickerTrack");
+    // Four copies keep the strip wider than any screen; the animation shifts by half.
+    for (let copy = 0; copy < 4; copy += 1) {
+      items.forEach((text, i) => track.append(el("span", i % 2 ? "dim" : "", text), heartIcon()));
+    }
   }
 
   /* ---------- Story ---------- */
@@ -228,25 +265,38 @@
     const list = $("#storyList");
     chapters.forEach((chapter, i) => {
       const item = el("li", "chap");
-      const side = el("div", "chap-side");
-      const number = el("span", "chap-no", String(i + 1).padStart(2, "0"));
+      const number = el("span", "chap-no grad", String(i + 1).padStart(2, "0"));
       number.setAttribute("aria-hidden", "true");
-      side.append(number);
-      if (chapter.when) side.append(el("p", "chap-when", chapter.when));
-
-      const body = el("div", "chap-body");
-      body.append(el("h3", "", chapter.title || ""), el("p", "", chapter.text || ""));
+      item.append(number);
       if (chapter.photo) {
         const img = el("img", "chap-photo");
         img.src = chapter.photo;
         img.alt = chapter.title || "";
         img.loading = "lazy";
         img.addEventListener("error", () => img.remove());
-        body.append(img);
+        item.append(img);
       }
-      item.append(side, body);
+      item.append(el("p", "chap-when", chapter.when || ""), el("h3", "", chapter.title || ""), el("p", "", chapter.text || ""));
       list.append(item);
     });
+
+    const prev = $("#storyPrev");
+    const next = $("#storyNext");
+    const step = (direction) => {
+      const width = list.firstElementChild.getBoundingClientRect().width + 20;
+      list.scrollBy({ left: direction * width, behavior: reduceMotion ? "auto" : "smooth" });
+    };
+    const sync = () => {
+      const max = list.scrollWidth - list.clientWidth;
+      $("#storyCtrl").hidden = max < 8;
+      prev.disabled = list.scrollLeft < 8;
+      next.disabled = list.scrollLeft > max - 8;
+    };
+    prev.addEventListener("click", () => step(-1));
+    next.addEventListener("click", () => step(1));
+    list.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    sync();
   }
 
   /* ---------- Album ---------- */
@@ -262,7 +312,7 @@
 
     const placeholder = () => {
       const box = el("div", "ph");
-      box.append(el("b", "", initials), el("span", "", "Photo coming soon"));
+      box.append(el("b", "grad", initials), el("span", "", "Photo coming soon"));
       return box;
     };
 
@@ -388,20 +438,25 @@
     const lightbox = $("#lightbox");
     $("#lightboxClose").addEventListener("click", () => lightbox.close());
     lightbox.addEventListener("click", (event) => { if (event.target === lightbox) lightbox.close(); });
+    lightbox.addEventListener("keydown", (event) => { if (event.key === "Escape") lightbox.close(); });
 
     layout();
   }
 
   /* ---------- Quiz ---------- */
-  function renderQuiz(shower) {
+  function renderQuiz(confetti) {
     const questions = (cfg.quiz || []).filter((q) => q && q.question && ["groom", "bride", "both"].includes(q.answer));
-    if (!questions.length) return hideSection("game");
+    if (!questions.length) {
+      $("#quiz").hidden = true;
+      return;
+    }
 
     const names = { groom: groom.firstName || "Groom", bride: bride.firstName || "Bride" };
     const step = $("#quizStep");
     const text = $("#quizQ");
     const note = $("#quizNote");
     const next = $("#quizNext");
+    const bar = $("#quizBar");
     const options = [...document.querySelectorAll(".quiz-opt")];
     let index = 0;
     let score = 0;
@@ -410,6 +465,7 @@
       const done = index >= questions.length;
       $("#quizOpts").hidden = done;
       next.hidden = !done;
+      bar.style.width = `${(index / questions.length) * 100}%`;
       options.forEach((option) => {
         option.disabled = false;
         option.classList.remove("right", "wrong");
@@ -421,8 +477,12 @@
           : score * 2 >= questions.length ? "Not bad at all."
           : "Come to the wedding and get to know them better.";
         next.textContent = "Play again";
+        if (score === questions.length) {
+          const rect = text.getBoundingClientRect();
+          confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 70, 1.2);
+        }
       } else {
-        step.textContent = `${index + 1} / ${questions.length}`;
+        step.textContent = `Question ${index + 1} of ${questions.length}`;
         text.textContent = questions[index].question;
         note.textContent = "";
       }
@@ -444,8 +504,9 @@
         if (correct) {
           score += 1;
           const rect = option.getBoundingClientRect();
-          shower(rect.left + rect.width / 2, rect.top, 16);
+          confetti(rect.left + rect.width / 2, rect.top, 18);
         }
+        bar.style.width = `${((index + 1) / questions.length) * 100}%`;
         next.textContent = index === questions.length - 1 ? "See your score" : "Next question";
         next.hidden = false;
         next.focus({ preventScroll: true });
@@ -466,6 +527,106 @@
     show();
   }
 
+  /* ---------- Catch the hearts ---------- */
+  function setupCatch(confetti) {
+    const SECONDS = 20;
+    const field = $("#catchField");
+    const over = $("#catchOver");
+    const message = $("#catchMsg");
+    const start = $("#catchStart");
+    const scoreNode = $("#catchScore");
+    const timeNode = $("#catchTime");
+    const bestNode = $("#catchBest");
+    let score = 0;
+    let left = 0;
+    let best = 0;
+    let spawner = 0;
+    let clock = 0;
+
+    try { best = Number(localStorage.getItem("catchBest")) || 0; } catch { /* storage blocked */ }
+    bestNode.textContent = best;
+
+    const spawn = () => {
+      const colors = accentColors();
+      const heart = el("button", "heart");
+      heart.type = "button";
+      heart.tabIndex = -1;
+      heart.setAttribute("aria-hidden", "true");
+      heart.append(heartIcon());
+      heart.style.setProperty("--x", `${4 + Math.random() * 80}%`);
+      heart.style.setProperty("--s", `${38 + Math.random() * 22}px`);
+      heart.style.setProperty("--c", colors[Math.floor(Math.random() * colors.length)]);
+      heart.style.setProperty("--t", `${2.2 + Math.random() * 1.6}s`);
+      if (reduceMotion) {
+        heart.style.top = `${8 + Math.random() * 70}%`;
+        setTimeout(() => heart.remove(), 1300);
+      } else {
+        heart.addEventListener("animationend", () => heart.remove());
+      }
+      field.append(heart);
+    };
+
+    const pop = (heart) => {
+      if (!left || heart.classList.contains("pop")) return;
+      const rect = heart.getBoundingClientRect();
+      // Freeze the heart where it is before the pop animation replaces the fall.
+      heart.style.top = `${rect.top - field.getBoundingClientRect().top}px`;
+      heart.classList.add("pop");
+      score += 1;
+      scoreNode.textContent = score;
+      confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 8, 0.6);
+      if (reduceMotion) heart.remove();
+    };
+
+    const end = () => {
+      clearInterval(spawner);
+      clearInterval(clock);
+      left = 0;
+      field.querySelectorAll(".heart").forEach((heart) => heart.remove());
+      const record = score > best;
+      if (record) {
+        best = score;
+        bestNode.textContent = best;
+        try { localStorage.setItem("catchBest", String(best)); } catch { /* storage blocked */ }
+        const rect = field.getBoundingClientRect();
+        confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 80, 1.3);
+      }
+      message.textContent = `You caught ${score} ${score === 1 ? "heart" : "hearts"}.${record ? " A new best!" : ""}`;
+      start.textContent = "Play again";
+      over.hidden = false;
+      start.focus({ preventScroll: true });
+    };
+
+    start.addEventListener("click", () => {
+      score = 0;
+      left = SECONDS;
+      scoreNode.textContent = "0";
+      timeNode.textContent = left;
+      over.hidden = true;
+      field.style.setProperty("--drop", `${field.clientHeight + 70}px`);
+      field.focus({ preventScroll: true });
+      spawn();
+      spawner = setInterval(spawn, 430);
+      clock = setInterval(() => {
+        left -= 1;
+        timeNode.textContent = left;
+        if (left <= 0) end();
+      }, 1000);
+    });
+
+    field.addEventListener("pointerdown", (event) => {
+      const heart = event.target instanceof Element ? event.target.closest(".heart") : null;
+      if (heart) pop(heart);
+    });
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      const heart = field.querySelector(".heart:not(.pop)");
+      if (!left || event.target !== field) return;
+      event.preventDefault();
+      if (heart) pop(heart);
+    });
+  }
+
   /* ---------- Events ---------- */
   function renderEvents() {
     const events = cfg.events || [];
@@ -473,13 +634,16 @@
 
     const list = $("#eventsList");
     events.forEach((event, i) => {
-      const row = el("li", "ev reveal");
-      row.style.setProperty("--d", `${i * 0.08}s`);
+      const card = el("li", "ev tile reveal");
+      card.style.setProperty("--d", `${(i % 2) * 0.1}s`);
 
-      const main = el("div");
-      if (event.kannada) main.append(el("p", "kn ev-kn", event.kannada));
-      main.append(el("h3", "", event.name || ""));
-      if (event.about) main.append(el("p", "ev-about", event.about));
+      const top = el("p", "ev-top");
+      const number = el("span", "ev-no", String(i + 1).padStart(2, "0"));
+      number.setAttribute("aria-hidden", "true");
+      top.append(number);
+      if (event.kannada) top.append(el("span", "kn ev-kn", event.kannada));
+      card.append(top, el("h3", "", event.name || ""));
+      if (event.about) card.append(el("p", "ev-about", event.about));
 
       const day = parseDay(event.date);
       const place = [event.venue, event.address].filter(Boolean).join(", ");
@@ -510,15 +674,13 @@
         actions.append(link);
       }
 
-      const number = el("span", "ev-no", String(i + 1).padStart(2, "0"));
-      number.setAttribute("aria-hidden", "true");
-      row.append(number, main, facts, actions);
-      list.append(row);
+      card.append(facts, actions);
+      list.append(card);
     });
   }
 
   /* ---------- RSVP ---------- */
-  function renderRsvp(shower) {
+  function renderRsvp(confetti) {
     const rsvp = cfg.rsvp || {};
     const number = String(rsvp.whatsappNumber || "").replace(/\D/g, "");
     const form = $("#rsvpForm");
@@ -553,14 +715,14 @@
       const message = [`Namaskara! This is ${name}.`, answer, note].filter(Boolean).join("\n");
       if (data.get("attending") === "yes") {
         const rect = form.querySelector("[type=submit]").getBoundingClientRect();
-        shower(rect.left + rect.width / 2, rect.top, 40);
+        confetti(rect.left + rect.width / 2, rect.top, 60, 1.2);
       }
       window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener");
     });
   }
 
   /* ---------- Blessings ---------- */
-  function setupBlessing(shower) {
+  function setupBlessing(confetti) {
     const button = $("#blessBtn");
     const note = $("#blessNote");
     let count = 0;
@@ -568,7 +730,7 @@
 
     const toss = () => {
       const rect = button.getBoundingClientRect();
-      shower(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
+      confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 16, 1.2);
       count += 1;
       note.textContent = `${count} ${count === 1 ? "blessing" : "blessings"} showered`;
     };
@@ -634,23 +796,23 @@
     return play;
   }
 
-  /* ---------- Akshata shower ---------- */
-  function setupShower() {
+  /* ---------- Confetti ---------- */
+  function setupConfetti() {
     if (reduceMotion) return () => {};
 
-    const canvas = el("canvas", "shower");
+    const canvas = el("canvas", "confetti");
     canvas.setAttribute("aria-hidden", "true");
     document.body.append(canvas);
     const ctx = canvas.getContext("2d");
-    let grains = [];
+    let pieces = [];
     let running = false;
     let last = 0;
+    let ratio = 1;
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = window.innerWidth * ratio;
       canvas.height = window.innerHeight * ratio;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     };
     window.addEventListener("resize", resize);
     resize();
@@ -658,44 +820,55 @@
     const frame = (now) => {
       const dt = Math.min((now - last) / 16.7, 3);
       last = now;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      grains = grains.filter((grain) => grain.life > 0 && grain.y < window.innerHeight + 20);
-      grains.forEach((grain) => {
-        grain.vy += 0.16 * dt;
-        grain.vx *= 0.99;
-        grain.x += grain.vx * dt;
-        grain.y += grain.vy * dt;
-        grain.spin += grain.turn * dt;
-        grain.life -= dt;
-        ctx.globalAlpha = grain.alpha * clamp01(grain.life / 30);
-        ctx.fillStyle = grain.color;
-        ctx.beginPath();
-        ctx.ellipse(grain.x, grain.y, grain.size, grain.size * 0.38, grain.spin, 0, Math.PI * 2);
-        ctx.fill();
+      pieces = pieces.filter((piece) => piece.life > 0 && piece.y < window.innerHeight + 20);
+      pieces.forEach((piece) => {
+        piece.vy += 0.17 * dt;
+        piece.vx *= 0.99;
+        piece.x += piece.vx * dt;
+        piece.y += piece.vy * dt;
+        piece.spin += piece.turn * dt;
+        piece.flip += piece.flutter * dt;
+        piece.life -= dt;
+        ctx.setTransform(ratio, 0, 0, ratio, piece.x * ratio, piece.y * ratio);
+        ctx.rotate(piece.spin);
+        ctx.scale(1, Math.cos(piece.flip));
+        ctx.globalAlpha = clamp01(piece.life / 30);
+        ctx.fillStyle = piece.color;
+        if (piece.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, piece.size * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-piece.size, -piece.size * 0.45, piece.size * 2, piece.size * 0.9);
+        }
       });
-      running = grains.length > 0;
+      running = pieces.length > 0;
       if (running) requestAnimationFrame(frame);
     };
 
-    return (x, y, count) => {
-      const color = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    return (x, y, count, power = 1) => {
+      const colors = accentColors().concat("#f26b1d", "#3f8a45");
       for (let i = 0; i < count; i += 1) {
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.6;
-        const speed = 3 + Math.random() * 7;
-        grains.push({
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2;
+        const speed = (3 + Math.random() * 8) * power;
+        pieces.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           spin: Math.random() * Math.PI,
           turn: (Math.random() - 0.5) * 0.3,
-          size: 2.5 + Math.random() * 2.5,
-          alpha: 0.45 + Math.random() * 0.55,
-          life: 110 + Math.random() * 70,
-          color,
+          flip: Math.random() * Math.PI,
+          flutter: 0.1 + Math.random() * 0.2,
+          size: 3 + Math.random() * 3,
+          round: Math.random() < 0.3,
+          life: 110 + Math.random() * 80,
+          color: colors[Math.floor(Math.random() * colors.length)],
         });
       }
-      if (grains.length > 500) grains.splice(0, grains.length - 500);
+      if (pieces.length > 600) pieces.splice(0, pieces.length - 600);
       if (!running) {
         running = true;
         last = performance.now();
@@ -704,76 +877,11 @@
     };
   }
 
-  /* ---------- Cursor ring and magnetic buttons ---------- */
-  function setupPointer() {
-    if (!finePointer || reduceMotion) return;
-
-    const ring = el("div", "cursor");
-    ring.setAttribute("aria-hidden", "true");
-    document.body.append(ring);
-    let x = 0;
-    let y = 0;
-    let targetX = 0;
-    let targetY = 0;
-    let moving = false;
-    let magnet = null;
-    let home = null;
-
-    const follow = () => {
-      x += (targetX - x) * 0.22;
-      y += (targetY - y) * 0.22;
-      ring.style.translate = `${x}px ${y}px`;
-      moving = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.2;
-      if (moving) requestAnimationFrame(follow);
-    };
-
-    const release = () => {
-      if (magnet) magnet.style.translate = "";
-      magnet = null;
-    };
-
-    window.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
-      targetX = event.clientX;
-      targetY = event.clientY;
-      if (!ring.classList.contains("on")) {
-        x = targetX;
-        y = targetY;
-        ring.classList.add("on");
-      }
-      ring.classList.toggle("big", Boolean(event.target.closest("a, button, label, input, textarea, .card, .env")));
-      if (!moving) {
-        moving = true;
-        requestAnimationFrame(follow);
-      }
-
-      const hit = event.target.closest(".btn, .round");
-      if (hit !== magnet) {
-        release();
-        magnet = hit;
-        if (hit) {
-          // The button may still be easing back, so take its resting centre.
-          const rect = hit.getBoundingClientRect();
-          const shift = getComputedStyle(hit).translate.split(" ").map((value) => parseFloat(value) || 0);
-          home = { x: rect.left + rect.width / 2 - shift[0], y: rect.top + rect.height / 2 - (shift[1] || 0) };
-        }
-      }
-      if (magnet) {
-        const pull = (distance) => Math.max(-8, Math.min(8, distance * 0.25));
-        magnet.style.translate = `${pull(targetX - home.x)}px ${pull(targetY - home.y)}px`;
-      }
-    });
-    window.addEventListener("scroll", release, { passive: true });
-    document.documentElement.addEventListener("pointerleave", () => {
-      ring.classList.remove("on");
-      release();
-    });
-  }
-
   /* ---------- Scroll ---------- */
-  function setupScroll(shower) {
+  function setupScroll(confetti, words) {
     const nav = $("#nav");
     const progress = $("#progress");
+    const hero = $("#top");
     const union = $("#union");
     let queued = false;
     let joined = false;
@@ -782,18 +890,23 @@
       queued = false;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       progress.style.transform = `scaleX(${max > 0 ? clamp01(window.scrollY / max) : 0})`;
-      nav.classList.toggle("scrolled", window.scrollY > 40);
+      hero.style.setProperty("--hp", clamp01(window.scrollY / window.innerHeight).toFixed(3));
 
       const rect = union.getBoundingClientRect();
       const span = rect.height - window.innerHeight;
-      const raw = reduceMotion || span <= 0 ? 1 : clamp01((-rect.top / span) * 1.3);
+      const raw = reduceMotion || span <= 0 ? 1 : clamp01((-rect.top / span) * 1.25);
+      const lit = (raw / 0.62) * (words.length + 1);
       union.style.setProperty("--p", (raw * raw * (3 - 2 * raw)).toFixed(4));
+      union.style.setProperty("--h", clamp01((raw - 0.7) / 0.28).toFixed(3));
+      words.forEach((word, i) => { word.style.opacity = (0.14 + 0.86 * clamp01(lit - i)).toFixed(2); });
 
-      if (raw >= 0.98 && !joined && document.body.classList.contains("entered")) {
-        const rect = $("#lensWord").getBoundingClientRect();
-        shower(rect.left + rect.width / 2, rect.top + rect.height / 2, 36);
+      const nowJoined = raw >= 0.98;
+      if (nowJoined && !joined && document.body.classList.contains("entered")) {
+        const heart = union.querySelector(".ring-heart").getBoundingClientRect();
+        confetti(heart.left + heart.width / 2, heart.top + heart.height / 2, 50, 1.1);
       }
-      if (raw >= 0.98 || raw < 0.5) joined = raw >= 0.98;
+      if (nowJoined || raw < 0.5) joined = nowJoined;
+      union.classList.toggle("joined", nowJoined);
     };
     window.addEventListener("scroll", () => {
       if (queued) return;
@@ -812,14 +925,9 @@
     }, { threshold: 0.12 });
     document.querySelectorAll(".reveal").forEach((node) => reveal.observe(node));
 
-    const focus = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => entry.target.classList.toggle("active", entry.isIntersecting));
-    }, { rootMargin: "-25% 0px -25% 0px" });
-    document.querySelectorAll(".chap").forEach((node) => focus.observe(node));
-
     const current = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        const link = nav.querySelector(`a[href="#${entry.target.id}"]`);
+        const link = nav.querySelector(`.nav-links a[href="#${entry.target.id}"]`);
         if (link) link.setAttribute("aria-current", String(entry.isIntersecting));
       });
     }, { rootMargin: "-50% 0px -50% 0px" });
@@ -827,18 +935,19 @@
   }
 
   history.scrollRestoration = "manual";
-  const shower = setupShower();
+  const confetti = setupConfetti();
   setupTheme();
   renderHero();
-  renderUnion();
+  const words = renderUnion();
+  renderTicker();
   renderStory();
   renderAlbum();
-  renderQuiz(shower);
+  renderQuiz(confetti);
+  setupCatch(confetti);
   renderEvents();
-  renderRsvp(shower);
+  renderRsvp(confetti);
   renderFooter();
-  setupBlessing(shower);
-  setupScroll(shower);
-  setupPointer();
-  setupIntro(setupMusic(), shower);
+  setupBlessing(confetti);
+  setupScroll(confetti, words);
+  setupIntro(setupMusic(), confetti);
 })();
